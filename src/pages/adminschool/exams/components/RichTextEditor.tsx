@@ -14,7 +14,8 @@ import {
   Image as ImageIcon,
 } from 'lucide-react'
 import MathModal from './MathModal'
-import ImageInsertModal from './ImageInsertModal'
+//import ImageInsertModal from './ImageInsertModal'
+import ImageLibraryModal from './ImageLibraryModal'
 import { uploadImage, validateImageFile } from './imageUploadHelper'
 import { ResizableImage } from './ResizableImage'
 import { Mathematics } from '@tiptap/extension-mathematics'
@@ -265,10 +266,11 @@ export default function RichTextEditor({
         onInsert={handleInsertMath}
       />
 
-      <ImageInsertModal
+      <ImageLibraryModal
         open={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
-        onInsert={handleInsertImage}
+        onSelect={handleInsertImage}
+        allowSchoolTab={false}
       />
     </div>
   )
