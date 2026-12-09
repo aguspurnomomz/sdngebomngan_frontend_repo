@@ -1,193 +1,173 @@
-import { useCallback, useRef, useState } from 'react'
-import { ImagePlus, Trash2, Loader2, AlertCircle, Upload } from 'lucide-react'
+import { supabase } from '../../../../lib/supabaseClient'
+import { confirmUpload } from './imageLibraryApi'
 
-import {
-  uploadImage,
-  getImageUrl,
-  validateImageFile,
-} from './imageUploadHelper'
+const API_URL = import.meta.env.VITE_API_URL
+const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL || ''
 
-type Props = {
-  value?: string
-  onChange: (objectKey: string) => void
-  label?: string
-  disabled?: boolean
+export type UploadResult = {
+  objectKey: string
+  publicUrl: string
+  sizeBytes: number
 }
 
-export default function ImageUploader({
-  value,
-  onChange,
-  label = 'Gambar Soal (opsional)',
-  disabled = false,
-}: Props) {
-  const [uploading, setUploading] = useState(false)
-  const [dragActive, setDragActive] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-
-  const handleFile = useCallback(
-    async (file: File) => {
-      setError(null)
-
-      // Validasi
-      const validationError = validateImageFile(file)
-      if (validationError) {
-        setError(validationError)
-        return
-      }
-
-      setUploading(true)
-      try {
-        const result = await uploadImage(file)
-        onChange(result.objectKey)
-      } catch (e: any) {
-        console.error('[ImageUploader]', e)
-        setError(e.message || 'Gagal upload gambar')
-      } finally {
-        setUploading(false)
-      }
-    },
-    [onChange]
-  )
-
-
-  const onDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!disabled && !uploading) setDragActive(true)
+// ==========================================
+// COMPRESS: resize + convert ke WebP
+// Target: sisi terpanjang max 1600px, ukuran akhir ≤ 500KB
+// ==========================================
+export async function compressImage(file: File): Promise<Blob> {
+  // Validasi tipe
+  if (!file.type.startsWith('image/')) {
+    throw new Error('File harus berupa gambar')
   }
 
-  const onDragLeave = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragActive(false)
-  }
+  const MAX_DIMENSION = 1600
+  const MAX_SIZE_BYTES = 500 * 1024 // 500 KB
+  const INITIAL_QUALITY = 0.85
+  const MIN_QUALITY = 0.5
 
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragActive(false)
 
-    if (disabled || uploading) return
+  const img = await loadImage(file)
 
-    const files = e.dataTransfer.files
-    if (files && files.length > 0) {
-      handleFile(files[0])
+
+  let { width, height } = img
+  if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+    if (width > height) {
+      height = Math.round((height * MAX_DIMENSION) / width)
+      width = MAX_DIMENSION
+    } else {
+      width = Math.round((width * MAX_DIMENSION) / height)
+      height = MAX_DIMENSION
     }
   }
 
-  const onFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (files && files.length > 0) {
-      handleFile(files[0])
-    }
-    // Reset input supaya bisa pilih file yang sama 2x
-    e.target.value = ''
+ 
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas tidak didukung browser')
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, width, height)
+  ctx.drawImage(img, 0, 0, width, height)
+
+
+  let quality = INITIAL_QUALITY
+  let blob: Blob | null = null
+
+  while (quality >= MIN_QUALITY) {
+    blob = await canvasToBlob(canvas, 'image/webp', quality)
+    if (blob.size <= MAX_SIZE_BYTES) break
+    quality -= 0.05
   }
 
-  const onRemove = () => {
-    if (disabled) return
-    onChange('')
-    setError(null)
-  }
+  if (!blob) throw new Error('Gagal compress gambar')
 
-
-  if (value) {
-    return (
-      <div>
-        <label className="mb-1.5 block text-xs font-semibold text-tp-text">
-          {label}
-        </label>
-        <div className="relative inline-block overflow-hidden rounded-xl border border-tp-border bg-slate-50">
-          <img
-            src={getImageUrl(value)}
-            alt="Preview"
-            className="max-h-48 max-w-full object-contain"
-          />
-          {!disabled && (
-            <button
-              type="button"
-              onClick={onRemove}
-              className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center rounded-lg bg-white/90 text-rose-500 shadow-sm transition hover:bg-rose-50"
-              title="Hapus gambar"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-        </div>
-        {error && (
-          <div className="mt-2 flex items-start gap-1.5 text-xs text-rose-600">
-            <AlertCircle size={12} className="mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-      </div>
+  if (blob.size > MAX_SIZE_BYTES) {
+    throw new Error(
+      `Gambar masih terlalu besar (${Math.round(blob.size / 1024)}KB). Coba gambar yang lebih sederhana atau lebih kecil.`
     )
   }
 
-  return (
-    <div>
-      <label className="mb-1.5 block text-xs font-semibold text-tp-text">
-        {label}
-      </label>
+  return blob
+}
 
-      <div
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        onClick={() => !disabled && !uploading && inputRef.current?.click()}
-        className={`group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
-          dragActive
-            ? 'border-tp-green bg-tp-green/5'
-            : 'border-tp-border hover:border-tp-green/50 hover:bg-slate-50'
-        } ${disabled || uploading ? 'cursor-not-allowed opacity-60' : ''}`}
-      >
-        {uploading ? (
-          <>
-            <Loader2 size={20} className="animate-spin text-tp-green" />
-            <p className="text-xs font-medium text-tp-muted">
-              Mengompres & mengunggah...
-            </p>
-          </>
-        ) : dragActive ? (
-          <>
-            <Upload size={20} className="text-tp-green" />
-            <p className="text-xs font-semibold text-tp-green">
-              Lepaskan gambar di sini
-            </p>
-          </>
-        ) : (
-          <>
-            <ImagePlus
-              size={20}
-              className="text-tp-muted transition group-hover:text-tp-green"
-            />
-            <p className="text-xs font-medium text-tp-text">
-              Klik atau tarik gambar ke sini
-            </p>
-            <p className="text-[10px] text-tp-muted">
-              JPG, PNG, WebP, GIF · Maks 10MB · Otomatis dikompres
-            </p>
-          </>
-        )}
-      </div>
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(img)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Gagal membaca file gambar'))
+    }
+    img.src = url
+  })
+}
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        onChange={onFileSelect}
-        className="hidden"
-        disabled={disabled || uploading}
-      />
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality: number
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('Gagal convert canvas ke blob'))
+      },
+      type,
+      quality
+    )
+  })
+}
 
-      {error && (
-        <div className="mt-2 flex items-start gap-1.5 text-xs text-rose-600">
-          <AlertCircle size={12} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-    </div>
+export async function uploadImage(file: File): Promise<UploadResult> {
+  const compressedBlob = await compressImage(file)
+  const sizeBytes = compressedBlob.size
+
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) {
+    throw new Error('Sesi tidak valid. Silakan login ulang.')
+  }
+
+  const presignRes = await fetch(
+    `${API_URL}/api/upload/presigned-url?file_type=image`,
+    {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    }
   )
+
+  if (!presignRes.ok) {
+    const err = await presignRes.json().catch(() => ({}))
+    throw new Error(err.error || 'Gagal meminta URL upload')
+  }
+
+  const { upload_url, object_key, content_type, public_url } = await presignRes.json()
+
+  const uploadRes = await fetch(upload_url, {
+    method: 'PUT',
+    headers: { 'Content-Type': content_type },
+    body: compressedBlob,
+  })
+
+  if (!uploadRes.ok) {
+    const text = await uploadRes.text().catch(() => '')
+    console.error('[R2 upload error]', uploadRes.status, text)
+    throw new Error(`Upload ke storage gagal (${uploadRes.status})`)
+  }
+
+  await confirmUpload({ objectKey: object_key, originalName: file.name })
+
+  return {
+    objectKey: object_key,
+    publicUrl: public_url || `${R2_PUBLIC_URL}/${object_key}`,
+    sizeBytes,
+  }
+}
+
+
+export function getImageUrl(objectKey: string): string {
+  if (!objectKey) return ''
+  if (objectKey.startsWith('http://') || objectKey.startsWith('https://')) {
+    return objectKey
+  }
+  return `${R2_PUBLIC_URL.replace(/\/$/, '')}/${objectKey.replace(/^\//, '')}`
+}
+
+
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const MAX_ORIGINAL_SIZE = 10 * 1024 * 1024 // 10MB sebelum compress
+
+export function validateImageFile(file: File): string | null {
+  if (!ACCEPTED_TYPES.includes(file.type)) {
+    return 'Format harus JPG, PNG, WebP, atau GIF'
+  }
+  if (file.size > MAX_ORIGINAL_SIZE) {
+    return `File terlalu besar (${Math.round(file.size / 1024 / 1024)}MB). Maksimal 10MB.`
+  }
+  return null
 }
