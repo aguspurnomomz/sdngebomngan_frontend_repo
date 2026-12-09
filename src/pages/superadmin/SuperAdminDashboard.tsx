@@ -7,6 +7,7 @@ import SuperAdminUsers from './SuperAdminUsers'
 import SuperAdminSecurity from './SuperAdminSecurity'
 import SuperAdminSchools from './SuperAdminSchools'
 import SuperAdminRoles from './SuperAdminRoles'
+import SuperAdminStorage from './SuperAdminStorage'
 
 import { Button } from '@/components/ui/button'
 import { 
@@ -19,7 +20,8 @@ import {
   RefreshCw, 
   Shield,
   Building2,
-  Activity
+  Activity,
+  HardDrive
 } from 'lucide-react'
 
 interface Membership {
@@ -58,7 +60,7 @@ interface SuperAdminDashboardProps {
   onLogout: () => void
 }
 
-type AdminView = 'dashboard' | 'users' | 'schools' | 'roles' | 'ebooks' | 'security'
+type AdminView = 'dashboard' | 'users' | 'schools' | 'storage' | 'roles' | 'ebooks' | 'security'
 
 const formatIPAddress = (ip: string) => {
   if (!ip) return '-'
@@ -136,6 +138,7 @@ export default function SuperAdminDashboard({ adminName, onLogout }: SuperAdminD
     { id: 'roles' as const, label: 'Peran di Sekolah', icon: <Shield size={18} /> },
     { id: 'ebooks' as const, label: 'Kelola E-Book', icon: <BookOpen size={18} /> },
     { id: 'schools' as const, label: 'Kelola Sekolah', icon: <Building2 size={18} /> },
+    { id: 'storage' as const, label: 'Penyimpanan', icon: <HardDrive size={18} /> },
     { id: 'security' as const, label: 'Keamanan & Log', icon: <ShieldCheck size={18} /> },
   ], [stats.total])
 
@@ -235,6 +238,8 @@ export default function SuperAdminDashboard({ adminName, onLogout }: SuperAdminD
                 ? 'User Guru Terdaftar'
                 : activeView === 'schools'
                 ? 'Kelola Sekolah'
+                : activeView === 'storage'
+                ? 'Penyimpanan Sekolah'
                 : activeView === 'roles'               
                 ? 'Peran di Sekolah'
                 : activeView === 'ebooks'
@@ -384,6 +389,8 @@ export default function SuperAdminDashboard({ adminName, onLogout }: SuperAdminD
             <SuperAdminUsers users={users} loading={loading} onRefresh={fetchRegisteredUsers} />
           ) : activeView === 'schools' ? (
             <SuperAdminSchools />
+          ) : activeView === 'storage' ? (
+            <SuperAdminStorage />
           ) : activeView === 'roles' ? (           
             <SuperAdminRoles />
           ) : activeView === 'ebooks' ? (

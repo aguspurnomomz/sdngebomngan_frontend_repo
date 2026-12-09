@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import skoolagoIcon from '../../assets/logo-new-version.png'
-import sdngembonganIcon from '../../assets/logo_gembongan.png'
+//import sdngembonganIcon from '../../assets/logo_gembon'gan.png'
+import sklgicon from '../../assets/skoolago_icon.png'
 import CrispChat from '../../components/CrispChat'
 import {
   Users, 
@@ -13,6 +14,7 @@ import {
   CalendarClock,
   LayoutDashboard, 
   GraduationCap, 
+  ClipboardCheck, 
   FileText,
   UserCog,
   ChevronDown, 
@@ -61,6 +63,9 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
   ) {
     initial.push('class-group')
   }
+  if (location.pathname.startsWith('/school-admin/dashboard/journals')) {
+    initial.push('journal-group')
+  }
 
   return initial
 })
@@ -69,7 +74,7 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
   const displayName = email.split('@')[0] || 'Admin'
   //const initial = (email.charAt(0) || 'A').toUpperCase()
 
-    const menuItems: MenuItem[] = [
+  const menuItems: MenuItem[] = [
   {
     path: '/school-admin/dashboard',
     label: 'Beranda',
@@ -146,7 +151,7 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
       },
     ],
   },
-   {
+  {
     path: 'exam-group',
     label: 'Kelola Ujian',
     icon: <FileText size={18} />,
@@ -168,20 +173,20 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
       },
     ],
   },
-  // {
-  //   path: '/school-admin/dashboard/attendance',
-  //   label: 'Kelola Absensi',
-  //   icon: <ClipboardCheck size={18} />,
-  // },
+  {
+    path: '/school-admin/dashboard/attendance',
+    label: 'Kelola Absensi',
+    icon: <ClipboardCheck size={18} />,
+  },
 ]
 
-const toggleMenu = (key: string) => {
+  const toggleMenu = (key: string) => {
     setExpandedMenus((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     )
-}
+  }
 
-const isPathActive = (childPath: string, siblings: MenuItem[]) => {
+  const isPathActive = (childPath: string, siblings: MenuItem[]) => {
     const p = location.pathname
     // Kalau ada sibling yang lebih spesifik dan cocok, abaikan parent-nya
     const moreSpecificMatch = siblings.some(
@@ -192,9 +197,9 @@ const isPathActive = (childPath: string, siblings: MenuItem[]) => {
     )
     if (moreSpecificMatch) return false
     return p === childPath || p.startsWith(childPath + '/')
-}
+  }
 
-const isChildActive = (children: MenuItem[]) =>
+  const isChildActive = (children: MenuItem[]) =>
   children.some((c) => isPathActive(c.path, children))
 
   // const isChildActive = (children: MenuItem[]) =>
@@ -208,10 +213,10 @@ const isChildActive = (children: MenuItem[]) =>
       }
     }
     checkSession()
-}, [navigate])
+  }, [navigate])
 
   // Auto-expand grup menu sesuai path aktif
-useEffect(() => {
+  useEffect(() => {
     const p = location.pathname
     const toOpen: string[] = []
 
@@ -236,7 +241,7 @@ useEffect(() => {
       toOpen.push('class-group')
     }
 
-  if (p.startsWith('/school-admin/dashboard/journals')) {
+    if (p.startsWith('/school-admin/dashboard/journals')) {
       toOpen.push('journal-group')
     }
 
@@ -249,34 +254,22 @@ useEffect(() => {
       return Array.from(merged)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [location.pathname])
+  }, [location.pathname])
 
-// const handleLogout = async () => {
-//     try {
-//       setIsLoggingOut(true)
-//       await supabase.auth.signOut()
-//       navigate('/pilih-portal', { replace: true })
-//     } catch (error) {
-//       console.error('Gagal keluar:', error)
-//       setIsLoggingOut(false)
-//     }
-// }
-
-const handleLogout = async () => {
-  try {
-    setIsLoggingOut(true)
-    await supabase.auth.signOut()
-    // Arahkan ke halaman login admin sekolah, bukan pilih-portal
-    navigate('/login/admin-sekolah', { replace: true })
-  } catch (error) {
-    console.error('Gagal keluar:', error)
-    setIsLoggingOut(false)
+  const handleLogout = async () => {
+    try {
+      setIsLoggingOut(true)
+      await supabase.auth.signOut()
+      navigate('/', { replace: true })
+    } catch (error) {
+      console.error('Gagal keluar:', error)
+      setIsLoggingOut(false)
+    }
   }
-}
 
-const closeSidebar = () => setSidebarOpen(false)
+  const closeSidebar = () => setSidebarOpen(false)
 
-return (
+  return (
     <div className="flex min-h-screen bg-tp-bg">
       <CrispChat />
       <button
@@ -338,7 +331,7 @@ return (
                   {isExpanded && (
                     <div className="ml-3 mt-1 flex flex-col gap-0.5 border-l border-tp-border pl-2">
                       {item.children.map((child) => {
-                        const childActive = location.pathname.startsWith(child.path)
+                        const childActive = isPathActive(child.path, item.children!)
                         return (
                           <button
                             key={child.path}
@@ -448,7 +441,7 @@ return (
           <div className="ml-auto flex items-center gap-2.5">
             <div className="flex items-center gap-2.5 pl-1.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden">
-                <img src={sdngembonganIcon} alt="Profile" className="h-full w-full object-contain" />
+                <img src={sklgicon} alt="Profile" className="h-full w-full object-contain" />
               </div>
               <div className="hidden min-w-0 flex-col lg:flex">
                 <strong className="max-w-[160px] truncate text-[13px] font-bold text-tp-text">

@@ -115,7 +115,7 @@ export async function uploadImage(file: File): Promise<UploadResult> {
   }
 
   const presignRes = await fetch(
-    `${API_URL}/api/upload/presigned-url?file_type=image`,
+    `${API_URL}/api/upload/presigned-url?file_type=image&size_bytes=${sizeBytes}`,
     {
       headers: { Authorization: `Bearer ${session.access_token}` },
     }

@@ -70,3 +70,14 @@ export async function confirmUpload(input: {
     }),
   })
 }
+
+export type StorageUsage = {
+  has_quota: boolean
+  used_bytes?: number
+  quota_bytes?: number
+}
+
+// Pemakaian & kuota penyimpanan sekolah user yang sedang login.
+export async function getStorageUsage(): Promise<StorageUsage> {
+  return authFetch('/api/upload/storage-usage')
+}

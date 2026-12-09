@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ShieldCheck, AlertCircle, GraduationCap, UserCog } from 'lucide-react'
 import axios from 'axios'
 import { supabase } from '../../lib/supabaseClient'
+import StorageUsageCard from './StorageUsageCard'
 
 export default function SchoolDashboardOverview() {
   const [stats, setStats] = useState({
@@ -48,7 +49,7 @@ export default function SchoolDashboardOverview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card Total Guru */}
         <div className="rounded-2xl border border-tp-border bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
@@ -100,6 +101,9 @@ export default function SchoolDashboardOverview() {
           <h2 className="text-xl font-bold text-emerald-600">Aktif</h2>
           <p className="text-xs text-tp-muted mt-1">Langganan institusi B2B</p>
         </div>
+
+        {/* Card Penyimpanan Gambar */}
+        <StorageUsageCard variant="card" />
       </div>
     </div>
   )

@@ -3,8 +3,10 @@ import { X, Search, Upload, Trash2, Check, ImageOff, Loader2 } from 'lucide-reac
 import {
   listLibraryImages,
   deleteLibraryImage,
+  getStorageUsage,
   type LibraryImage,
   type LibraryScope,
+  type StorageUsage,
 } from './imageLibraryApi'
 import { uploadImage, validateImageFile } from './imageUploadHelper'
 
@@ -19,8 +21,11 @@ type Props = {
 
 const PAGE_SIZE = 24
 
-const formatSize = (b: number) =>
-  b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`
+const formatSize = (b: number) => {
+  if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} GB`
+  if (b >= 1024 ** 2) return `${(b / 1024 ** 2).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(b / 1024))} KB`
+}
 
 export default function ImageLibraryModal({
   open,
@@ -41,6 +46,7 @@ export default function ImageLibraryModal({
   const [uploadingCount, setUploadingCount] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
+  const [usage, setUsage] = useState<StorageUsage | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const requestId = useRef(0)
 
@@ -74,6 +80,16 @@ export default function ImageLibraryModal({
     },
     [scope, debouncedSearch]
   )
+
+  const loadUsage = useCallback(() => {
+    getStorageUsage()
+      .then(setUsage)
+      .catch(() => {}) // bar kuota bersifat tambahan, jangan ganggu modal
+  }, [])
+
+  useEffect(() => {
+    if (open) loadUsage()
+  }, [open, loadUsage])
 
   // muat ulang saat modal dibuka / tab / pencarian berubah
   useEffect(() => {
@@ -114,6 +130,7 @@ export default function ImageLibraryModal({
     }
 
     if (errors.length) setError(errors.join('\n'))
+    loadUsage()
     if (scope !== 'mine') setScope('mine') // gambar baru ada di "Gambar saya"
     else load(1, true)
   }
@@ -125,6 +142,7 @@ export default function ImageLibraryModal({
       await deleteLibraryImage(img.id)
       setItems((prev) => prev.filter((i) => i.id !== img.id))
       if (selected?.id === img.id) setSelected(null)
+      loadUsage()
     } catch (e: any) {
       setError(e.message || 'Gagal menghapus gambar')
     } finally {
@@ -139,6 +157,12 @@ export default function ImageLibraryModal({
   }
 
   if (!open) return null
+
+  const quotaUsed = usage?.used_bytes ?? 0
+  const quotaMax = usage?.quota_bytes ?? 0
+  const quotaPct =
+    usage?.has_quota && quotaMax > 0 ? Math.min(100, Math.round((quotaUsed / quotaMax) * 100)) : 0
+  const quotaFull = !!usage?.has_quota && quotaMax > 0 && quotaUsed >= quotaMax
 
   const tabs: { key: LibraryScope; label: string }[] = [
     { key: 'mine', label: 'Gambar saya' },
@@ -228,7 +252,7 @@ export default function ImageLibraryModal({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={uploadingCount > 0}
+            disabled={uploadingCount > 0 || quotaFull}
             className="inline-flex items-center gap-1.5 rounded-lg bg-tp-green px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
           >
             {uploadingCount > 0 ? (
@@ -239,6 +263,30 @@ export default function ImageLibraryModal({
             {uploadingCount > 0 ? `Mengunggah ${uploadingCount}...` : 'Unggah baru'}
           </button>
         </div>
+
+        {usage?.has_quota && quotaMax > 0 && (
+          <div className="border-b border-tp-border px-5 py-2.5">
+            <div className="mb-1 flex items-center justify-between text-[11px] text-tp-muted">
+              <span>Penyimpanan sekolah</span>
+              <span>
+                {formatSize(quotaUsed)} dari {formatSize(quotaMax)}
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  quotaPct >= 90 ? 'bg-rose-500' : quotaPct >= 70 ? 'bg-amber-500' : 'bg-tp-green'
+                }`}
+                style={{ width: `${quotaPct}%` }}
+              />
+            </div>
+            {quotaFull && (
+              <p className="mt-1 text-[11px] text-rose-600">
+                Penyimpanan penuh. Hapus gambar yang tidak dipakai atau hubungi admin untuk menambah kuota.
+              </p>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="whitespace-pre-line border-b border-rose-100 bg-rose-50 px-5 py-2 text-xs text-rose-600">
