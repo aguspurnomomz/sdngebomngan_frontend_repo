@@ -1,4 +1,5 @@
 import { supabase } from '../../../../lib/supabaseClient'
+import { confirmUpload } from './imageLibraryApi'
 
 const API_URL = import.meta.env.VITE_API_URL
 const R2_PUBLIC_URL = import.meta.env.VITE_R2_PUBLIC_URL || ''
@@ -138,6 +139,8 @@ export async function uploadImage(file: File): Promise<UploadResult> {
     console.error('[R2 upload error]', uploadRes.status, text)
     throw new Error(`Upload ke storage gagal (${uploadRes.status})`)
   }
+
+  await confirmUpload({ objectKey: object_key, originalName: file.name })
 
   return {
     objectKey: object_key,
