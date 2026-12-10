@@ -425,6 +425,14 @@ export default function ImageLibraryModal({
               ? selected.original_name || 'Gambar dipilih'
               : 'Klik gambar untuk memilih, klik dua kali untuk langsung menyisipkan.'}
           </p>
+          <a
+            href="/exam-image-terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 inline-block text-[11px] font-medium text-tp-green hover:underline"
+          >
+            Baca syarat dan ketentuan unggah gambar
+          </a>
           <div className="flex shrink-0 gap-2">
             <button
               type="button"

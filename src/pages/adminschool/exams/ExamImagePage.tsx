@@ -161,9 +161,17 @@ export default function ExamImagesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-tp-text">Gambar Ujian</h1>
-          <p className="text-xs text-tp-muted">
-            Kelola aset gambar dan salin URL atau tag HTML untuk ditempelkan ke soal ujian.
-          </p>
+           <p className="text-xs text-tp-muted">
+                Kelola aset gambar dan salin URL atau tag HTML untuk ditempelkan ke soal ujian.{' '}
+                <a
+                    href="/exam-image-terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-tp-green hover:underline"
+                >
+                    Baca syarat dan ketentuan unggah gambar
+                </a>
+            </p>
         </div>
 
         <div>

@@ -11,6 +11,7 @@ import PortalSelectionPage from './pages/PortalSelectionPage'
 import RegisterPage from './pages/RegisterPage'
 import TermsPage from './pages/TermsPage'
 import PrivacyPage from './pages/PrivacyPage'
+import ExamImageTermsPage from './pages/ExamImageTermsPage'
 import DisclaimerPage from './pages/DisclaimerPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import UpdatePasswordPage from './pages/UpdatePasswordPage'
@@ -558,6 +559,7 @@ export default function App() {
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/disclaimer" element={<DisclaimerPage />} />
+      <Route path="/exam-image-terms" element={<ExamImageTermsPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/update-password" element={<UpdatePasswordPage />} />
       <Route path="/school-exam" element={<TakeSchoolExamPage />} />
