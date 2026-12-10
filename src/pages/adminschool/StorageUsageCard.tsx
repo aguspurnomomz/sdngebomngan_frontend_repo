@@ -91,7 +91,7 @@ export default function StorageUsageCard({ variant = 'card', refreshKey = 0 }: P
   return (
     <div className="rounded-2xl border border-tp-border bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase text-tp-muted">Penyimpanan Gambar</span>
+        <span className="text-xs font-semibold uppercase text-tp-muted">Total Penyimpanan</span>
         <HardDrive size={20} className="text-tp-green" />
       </div>
 

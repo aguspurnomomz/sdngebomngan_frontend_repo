@@ -70,6 +70,7 @@ import ExamSubmissionDetailPage from './pages/adminschool/exams/ExamSubmissionDe
 import ExamRoomManagementPage from './pages/adminschool/exams/ExamRoomManagementPage'
 import ExamRoomPlacementPage from './pages/adminschool/exams/ExamRoomPlacementPage'
 import ExamCardPage from './pages/adminschool/exams/ExamCardPage'
+import ExamImagePage from './pages/adminschool/exams/ExamImagePage'
 
 import TeachingJournalSchedulePage from './pages/userteacher/journals/TeachingJournalSchedulePage'
 import TeachingJournalHistoryPage from './pages/userteacher/journals/TeachingJournalHistoryPage'
@@ -530,6 +531,7 @@ export default function App() {
         <Route path="exams/create" element={<CreateExamPage />} />
         <Route path="exams/:examId" element={<ExamDetailPage />} />
         <Route path="exams/:examId/edit" element={<EditExamPage />} />
+         <Route path="exam-images" element={<ExamImagePage />} />
 
         <Route path="exam-schedules" element={<ExamSchedulePage />} />
         <Route path="exam-schedules/create" element={<CreateExamSchedulePage />} />

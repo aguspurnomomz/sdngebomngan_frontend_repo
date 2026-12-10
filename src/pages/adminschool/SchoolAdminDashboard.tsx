@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import skoolagoIcon from '../../assets/logo-new-version.png'
-//import sdngembonganIcon from '../../assets/logo_gembon'gan.png'
-import sklgicon from '../../assets/skoolago_icon.png'
+import sdngembonganIcon from '../../assets/logo_gembongan.png'
+//import sklgicon from '../../assets/skoolago_icon.png'
 import CrispChat from '../../components/CrispChat'
 import {
   Users, 
@@ -15,6 +15,8 @@ import {
   LayoutDashboard, 
   GraduationCap, 
   ClipboardCheck, 
+  Image,
+  School,
   FileText,
   UserCog,
   ChevronDown, 
@@ -167,9 +169,14 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
         icon: <CalendarClock size={14} />,
       },
       {
+        path: '/school-admin/dashboard/exam-images',
+        label: 'Gambar Ujian',
+        icon: <Image size={14} />,
+      },
+      {
         path: '/school-admin/dashboard/exam-rooms',
         label: 'Ruangan Ujian',
-        icon: <CalendarClock size={14} />,
+        icon: <School size={14} />,
       },
     ],
   },
@@ -441,7 +448,7 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
           <div className="ml-auto flex items-center gap-2.5">
             <div className="flex items-center gap-2.5 pl-1.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden">
-                <img src={sklgicon} alt="Profile" className="h-full w-full object-contain" />
+                <img src={sdngembonganIcon} alt="Profile" className="h-full w-full object-contain" />
               </div>
               <div className="hidden min-w-0 flex-col lg:flex">
                 <strong className="max-w-[160px] truncate text-[13px] font-bold text-tp-text">
@@ -461,7 +468,7 @@ export default function SchoolAdminDashboard({ session }: { session: any }) {
              {/* footer */}
         <footer className="w-full max-w-[1200px] px-4 pb-6 sm:px-7 sm:pb-8">
           <div className="border-t border-tp-border pt-6 text-center text-xs text-tp-muted">
-            Copyright © 2025 - 2026 SkoolaGo. All Rights Reserved.
+            Copyright © 2025 - 2026 Portal Pendidikan SDN Gembongan. All Rights Reserved.
           </div>
         </footer>
       </div>
